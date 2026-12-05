@@ -1,0 +1,8 @@
+target/
+menu/target/
+release/
+setup/
+node_modules/
+CLAUDE.md
+task.md
+changes.md

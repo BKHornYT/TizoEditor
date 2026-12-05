@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TizoEditor</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--side:#f8fafd;--box:#f0f4f9;--hover:#e5eaf1;--line:#dde3ea;--text:#1f1f1f;--muted:#575b5f;--pri:#0b57d0;--onpri:#fff;--ton:#d3e3fd;--onton:#041e49;--stage:#eef1f6;--bad:#b3261e;--shadow:0 1px 3px #0003,0 4px 12px #0000001f}
+@media (prefers-color-scheme:dark){:root{--bg:#131314;--side:#1b1b1d;--box:#282a2c;--hover:#35373a;--line:#37393b;--text:#e3e3e3;--muted:#b4b8b6;--pri:#a8c7fa;--onpri:#062e6f;--ton:#004a77;--onton:#c2e7ff;--stage:#0e0e0f;--bad:#f2b8b5;--shadow:0 2px 6px #0008,0 8px 24px #0006}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Google Sans",Roboto,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+body{display:flex;flex-direction:column}
+[hidden]{display:none!important}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,select,input{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:18px;background:transparent;cursor:pointer;white-space:nowrap;font-weight:500}
+button:hover:not(:disabled){background:var(--hover)}
+button:disabled{opacity:.38;cursor:default}
+button.icon{width:40px;height:40px;padding:0;border-radius:20px}
+button.text{color:var(--pri)}
+button.primary{background:var(--pri);color:var(--onpri);padding:0 24px}
+button.primary:hover:not(:disabled){background:var(--pri);filter:brightness(1.08);box-shadow:var(--shadow)}
+button.tonal{background:var(--ton);color:var(--onton)}
+button.tonal:hover:not(:disabled){background:var(--ton);filter:brightness(1.06)}
+.chip{border:1px solid var(--line);border-radius:10px;height:34px;padding:0 13px}
+.chip.on,button.on{background:var(--ton);border-color:var(--ton);color:var(--onton)}
+button.on:hover:not(:disabled){background:var(--ton)}
+select,input[type=number],input[type=text]{height:40px;background:transparent;border:1px solid var(--line);border-radius:8px;padding:0 10px;width:100%}
+select option{background:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--pri);height:22px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+header{display:flex;align-items:center;gap:6px;height:64px;padding:0 16px;flex:none}
+.logo{width:36px;height:36px;flex:none}
+header b{font-size:19px;font-weight:500;margin:0 6px 0 4px}
+#name{color:var(--muted);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+#save{margin-left:6px}
+#work{flex:1;display:flex;min-height:0}
+#left{flex:1;display:flex;flex-direction:column;min-width:0;padding:0 0 12px 12px;gap:10px}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden;background:var(--stage);border-radius:16px}
+#frame{position:absolute}
+#frame video{position:absolute;display:block}
+#canvas{position:absolute;display:block;touch-action:none;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0/18px 18px}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;padding:20px;text-align:center}
+#crop{position:absolute;border:2px solid #fff;box-shadow:0 0 0 4000px rgba(0,0,0,.55);cursor:move;touch-action:none}
+#crop i{position:absolute;width:14px;height:14px;background:#fff;border-radius:7px;margin:-8px;box-shadow:0 0 3px #0008}
+#crop span{position:absolute;left:6px;top:6px;background:#000b;color:#fff;padding:2px 8px;border-radius:8px;font-size:12px;white-space:nowrap}
+#cropbox{position:absolute;overflow:hidden;pointer-events:none}
+#cropbox #crop{pointer-events:auto}
+aside{display:flex;flex:none;min-height:0}
+#panel{width:288px;overflow-y:auto;padding:4px 18px 18px}
+#rail{width:84px;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:4px}
+#rail button{flex-direction:column;gap:3px;height:auto;width:72px;padding:0;font-size:12px;color:var(--muted);background:none!important}
+#rail button span{display:grid;place-items:center;width:56px;height:32px;border-radius:16px}
+#rail button:hover span{background:var(--hover)}
+#rail button.sel{color:var(--text)}
+#rail button.sel span{background:var(--ton);color:var(--onton)}
+h2{font-size:18px;font-weight:500;margin:6px 0 4px}
+h3{font-size:13px;font-weight:500;color:var(--muted);margin:18px 0 9px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ratios,.row:has(>#rl){display:grid;grid-template-columns:repeat(3,1fr)}
+.row:has(>#rl){grid-template-columns:1fr 1fr}
+.hint{color:var(--muted);font-size:12.5px;margin-top:8px}
+label.f{display:grid;gap:4px;color:var(--muted);font-size:12.5px}
+.sliders{display:grid;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#timebar{flex:none}
+#controls{display:flex;gap:2px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+#controls button{padding:0 12px}
+#controls button.icon{padding:0;margin-right:6px}
+#clock{margin-left:auto;padding-right:4px;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+#clock b{color:var(--text);font-weight:500}
+#line{position:relative;height:60px;border-radius:12px;background:var(--box);cursor:pointer;touch-action:none;margin:0 8px}
+#thumbs{position:absolute;inset:0;display:flex;overflow:hidden;border-radius:12px}
+#thumbs img{height:100%;flex:1 1 0;min-width:0;object-fit:cover;pointer-events:none}
+.gap{position:absolute;top:0;bottom:0;background:var(--bg);opacity:.82}
+.seg{position:absolute;top:0;bottom:0;border-block:3px solid #8a9199;pointer-events:none}
+.seg.on{border-color:var(--pri)}
+.grip{position:absolute;z-index:2;top:-3px;bottom:-3px;width:12px;background:#8a9199;pointer-events:auto;cursor:ew-resize}
+.grip::after{content:"";position:absolute;left:5px;top:50%;height:18px;margin-top:-9px;width:2px;border-radius:2px;background:var(--bg)}
+.seg.on .grip{background:var(--pri);z-index:3}
+.grip.a{left:-8px;border-radius:8px 0 0 8px}.grip.b{right:-8px;border-radius:0 8px 8px 0}
+#head{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;border-radius:3px;background:var(--text);box-shadow:0 0 0 1px var(--bg);pointer-events:none}
+#empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;margin:0 16px 16px;background:var(--side);border:2px dashed var(--line);border-radius:24px;padding:20px}
+#empty .big{width:76px;height:76px}
+#empty h1{font-size:28px;font-weight:400}
+#empty p{color:var(--muted);max-width:440px}
+#empty .primary{height:44px;border-radius:22px;padding:0 28px;margin-top:6px}
+.over{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:20;padding:16px}
+.card{background:var(--side);border-radius:28px;padding:24px;width:min(460px,100%);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+.card h2{margin:0;font-size:22px;font-weight:400}
+.card p{color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.card .end{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.modes{display:grid;gap:2px}
+.modes button{height:auto;min-height:44px;justify-content:flex-start;text-align:left;border-radius:14px;padding:7px 14px;white-space:normal;gap:14px}
+.modes button::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted)}
+.modes button.on::before{border:5.5px solid var(--pri);background:var(--bg)}
+.modes small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
+.modes button.on small{color:inherit;opacity:.85}
+.bar{height:6px;background:var(--box);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pri);border-radius:8px;transition:width .2s}
+#toast{position:fixed;left:24px;bottom:24px;background:#303030;color:#f2f2f2;border-radius:8px;padding:13px 18px;z-index:30;max-width:80vw;box-shadow:var(--shadow)}
+#toast.bad{background:#8c1d18}
+#menu{position:fixed;right:16px;top:60px;width:330px;z-index:15;border-radius:16px;padding:18px}
+.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--pri);flex:none}
+.check small{display:block}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line)}
+.sw:hover:not(:disabled){filter:brightness(1.1)}
+.sw.on{outline:2px solid var(--pri);outline-offset:2px;border-color:var(--line)}
+#typing{position:fixed;z-index:12;background:var(--bg);border:2px solid var(--pri);width:250px}
+@media (max-width:980px){#panel{width:252px;padding-inline:12px}#rail{width:72px}#controls button.word span{display:none}header b{display:none}}
+</style>
+</head>
+<body>
+<svg hidden><symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/><circle cx="12" cy="12" r="6.6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" transform="translate(0 -2.5)"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h2" transform="translate(0 -2.5)"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.500z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></symbol><symbol id="i-split" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.600 20 17M8.2 16.400 20 7"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M9 4H5v16h4M11 12h9M15 8l-4 4 4 4"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M13 12H4M9 8l4 4-4 4"/></symbol><symbol id="i-shot" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></symbol><symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 9a4.500 4.500 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-draw" viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol><symbol id="i-size" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol></svg>
+<header>
+  <svg class="logo" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="18" fill="#0b57d0"/><path d="M20 18h24M32 18v29" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M15 18h-4v29h4M49 18h4v29h-4" stroke="#a8c7fa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>TizoEditor</b>
+  <span id="name"></span>
+  <button id="update" class="tonal" hidden></button>
+  <button id="pundo" class="icon only-picture" title="Undo (Ctrl+Z)" hidden><svg class="i" viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+  <button id="redo" class="icon only-picture" title="Redo (Ctrl+Y)" hidden><svg class="i" viewBox="0 0 24 24"><use href="#i-redo"/></svg></button>
+  <button id="open" class="icon" title="Open a file (Ctrl+O)"><svg class="i" viewBox="0 0 24 24"><use href="#i-open"/></svg></button>
+  <button id="gear" class="icon" title="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+  <button id="save" class="primary" title="Ctrl+S" hidden>Save copy</button>
+</header>
+
+<div id="empty">
+  <svg class="big" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="18" fill="#0b57d0"/><path d="M20 18h24M32 18v29" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M15 18h-4v29h4M49 18h4v29h-4" stroke="#a8c7fa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+  <h1>Drop a video or picture here</h1>
+  <p>Trim, crop, turn, shrink, draw and convert. Your original is never changed.</p>
+  <button class="primary" id="open2">Choose a file</button>
+  <button id="addmenu" class="text" hidden>Add “Edit with TizoEditor” to right-click</button>
+</div>
+
+<div id="work" hidden>
+  <div id="left">
+    <div id="stage">
+      <div id="frame" hidden><video id="video" preload="auto"></video></div>
+      <canvas id="canvas" hidden></canvas>
+      <div id="cropbox" hidden><div id="crop"><span></span></div></div>
+      <div id="wait" hidden></div>
+    </div>
+    <div id="timebar">
+      <div id="controls">
+        <button id="play" class="icon tonal" title="Play or pause (Space)"><svg class="i" viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
+        <button id="split" class="word" title="Split here (S)"><svg class="i" viewBox="0 0 24 24"><use href="#i-split"/></svg><span>Split</span></button>
+        <button id="remove" class="word" title="Delete the selected part (Delete)"><svg class="i" viewBox="0 0 24 24"><use href="#i-trash"/></svg><span>Delete part</span></button>
+        <button id="setin" class="word" title="The part starts here (I)"><svg class="i" viewBox="0 0 24 24"><use href="#i-in"/></svg><span>Start here</span></button>
+        <button id="setout" class="word" title="The part ends here (O)"><svg class="i" viewBox="0 0 24 24"><use href="#i-out"/></svg><span>End here</span></button>
+        <button id="undo" class="icon" title="Undo (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><use href="#i-undo"/></svg></button>
+        <button id="shot" class="icon" title="Save this frame as a picture (F)"><svg class="i" viewBox="0 0 24 24"><use href="#i-shot"/></svg></button>
+        <span id="clock"></span>
+      </div>
+      <div id="line"><div id="thumbs"></div><div id="marks"></div><div id="head"></div></div>
+    </div>
+  </div>
+  <aside>
+    <div id="panel">
+      <section data-tab="crop">
+        <h2>Crop and turn</h2>
+        <h3>Shape</h3>
+        <div class="row" id="ratios">
+          <button class="chip" data-r="off">None</button><button class="chip" data-r="free">Free</button><button class="chip" data-r="1">Square</button>
+          <button class="chip" data-r="1.7777778">16:9</button><button class="chip" data-r="0.5625">9:16</button><button class="chip" data-r="0.8">4:5</button>
+        </div>
+        <button id="applycrop" class="primary only-picture" style="margin-top:14px;width:100%">Apply crop</button>
+        <h3>Turn</h3>
+        <div class="row">
+          <button class="chip" id="rl">⟲ Left</button><button class="chip" id="rr">⟳ Right</button><button class="chip" id="fh">Mirror</button><button class="chip" id="fv">Flip</button>
+        </div>
+      </section>
+      <section data-tab="speed">
+        <h2>Speed</h2>
+        <h3>How fast it plays</h3>
+        <div class="row" id="speeds"></div>
+      </section>
+      <section data-tab="sound">
+        <h2>Sound</h2>
+        <h3>Volume</h3>
+        <label class="f"><span id="vollabel">100%</span><input type="range" id="volume" min="0" max="300" step="5" value="100"></label>
+        <label class="check" style="margin-top:16px"><input type="checkbox" id="mute"> <span>Remove the sound</span></label>
+      </section>
+      <section data-tab="draw">
+        <h2>Draw</h2>
+        <h3>Tool</h3>
+        <div class="row" id="pens">
+          <button class="chip" data-pen="box">Box</button><button class="chip" data-pen="arrow">Arrow</button><button class="chip" data-pen="pen">Pen</button>
+          <button class="chip" data-pen="text">Text</button><button class="chip" data-pen="blur">Blur</button>
+        </div>
+        <h3>Colour</h3>
+        <div class="row" id="colours" style="gap:11px"></div>
+        <h3>Thickness</h3>
+        <input type="range" id="thick" min="1" max="10" value="4">
+      </section>
+      <section data-tab="adjust">
+        <h2>Adjust</h2>
+        <h3>Light and colour</h3>
+        <div class="sliders">
+          <label class="f">Brightness<input type="range" data-adj="brightness" min="40" max="180" value="100"></label>
+          <label class="f">Contrast<input type="range" data-adj="contrast" min="40" max="180" value="100"></label>
+          <label class="f">Saturation<input type="range" data-adj="saturate" min="0" max="200" value="100"></label>
+        </div>
+      </section>
+      <section data-tab="size">
+        <h2>Resize</h2>
+        <h3>Pixels</h3>
+        <div class="pair">
+          <label class="f">Width<input type="number" id="pw" min="1" max="20000"></label>
+          <label class="f">Height<input type="number" id="ph" min="1" max="20000"></label>
+        </div>
+        <div class="row" style="margin-top:14px"><button id="resize" class="tonal">Resize</button><button id="half" class="chip">Half size</button></div>
+      </section>
+    </div>
+    <nav id="rail">
+      <button data-go="crop" class="only-video only-picture"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-crop"/></svg></span>Crop</button>
+      <button data-go="draw" class="only-picture"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-draw"/></svg></span>Draw</button>
+      <button data-go="adjust" class="only-picture"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-tune"/></svg></span>Adjust</button>
+      <button data-go="size" class="only-picture"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-size"/></svg></span>Resize</button>
+      <button data-go="speed" class="only-video only-sound"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-speed"/></svg></span>Speed</button>
+      <button data-go="sound" class="only-video only-sound"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-sound"/></svg></span>Sound</button>
+    </nav>
+  </aside>
+</div>
+
+<div class="over" id="savebox" hidden><div class="card">
+  <h2>Save a copy</h2>
+  <div class="only-video only-sound">
+    <div class="modes" id="modes">
+      <button data-m="instant"><span>Original quality<small id="instantnote">Takes seconds. A cut may start a moment early.</small></span></button>
+      <button data-m="exact"><span>Exact cut<small>Starts and ends on the very frame you chose.</small></span></button>
+      <button data-m="size"><span>Smaller file<small>Fits a size limit, for chats and mail.</small></span></button>
+      <button data-m="gif" class="only-video"><span>GIF<small>A moving picture without sound.</small></span></button>
+      <button data-m="audio"><span>Sound only<small>An MP3 file.</small></span></button>
+    </div>
+    <div id="sizes" class="row" style="margin-top:10px">
+      <button class="chip" data-mb="10">10 MB</button><button class="chip" data-mb="25">25 MB</button><button class="chip" data-mb="50">50 MB</button>
+      <input type="number" id="mb" min="1" max="4000" placeholder="MB" style="width:86px;height:34px">
+    </div>
+    <div class="pair" style="margin-top:12px">
+      <label class="f" id="heightf">Resolution<select id="height"><option value="0">Original</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label>
+      <label class="f" id="qualityf">Quality<select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="small">Small file</option></select></label>
+    </div>
+  </div>
+  <div class="only-picture">
+    <div class="row" id="formats"><button class="chip" data-f="png">PNG</button><button class="chip" data-f="jpg">JPG</button><button class="chip" data-f="webp">WebP</button></div>
+    <label class="f" id="pqf" style="margin-top:14px"><span id="pqlabel">Quality 90%</span><input type="range" id="pq" min="30" max="100" value="90"></label>
+  </div>
+  <div class="end">
+    <button id="copypic" class="text only-picture" style="margin-right:auto" title="Ctrl+C">Copy picture</button>
+    <button id="cancel" class="text">Cancel</button>
+    <button id="saveas" class="text">Choose where…</button>
+    <button id="dosave" class="primary">Save</button>
+  </div>
+</div></div>
+
+<div class="over" id="progress" hidden><div class="card"><h2>Saving…</h2><div class="bar"><i></i></div><div class="end"><span id="pct" style="color:var(--muted);margin-right:auto"></span><button id="stop" class="text">Stop</button></div></div></div>
+<div class="over" id="done" hidden><div class="card"><h2>Saved</h2><p id="dtext"></p><div class="end"><button id="again" class="text" style="margin-right:auto">Edit result</button><button id="close" class="text">Done</button><button id="copyfile" class="tonal">Copy file</button><button id="reveal" class="primary">Show in folder</button></div></div></div>
+<div class="over" id="failed" hidden><div class="card"><h2>That did not work</h2><p id="ftext"></p><div class="end"><button id="fclose" class="primary">OK</button></div></div></div>
+<div class="card" id="menu" hidden>
+  <label class="check"><input type="checkbox" id="inmenu"> <span>“Edit with TizoEditor” on right-click<small class="hint" id="where"></small></span></label>
+  <p id="about" class="hint"></p>
+</div>
+<input type="text" id="typing" placeholder="Type, then press Enter" hidden>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const key = new URLSearchParams(location.hash.slice(1)).get('k');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const media = id => `/media/${id}?k=${key}`;
+async function api(path, body = {}) {
+  const r = await fetch('/api/' + path, { method: 'POST', headers: { 'X-Key': key }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if ('error' in j) throw new Error(j.error);
+  return j.ok;
+}
+let toastTimer;
+function toast(text, bad) {
+  const t = $('#toast'); t.textContent = text; t.className = bad ? 'bad' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, bad ? 7000 : 2600);
+}
+const fail = e => { $('#ftext').textContent = e.message || String(e); $('#failed').hidden = false; };
+const mb = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const time = s => { s = Math.max(0, s); const m = Math.floor(s / 60), h = Math.floor(m / 60); return (h ? h + ':' + String(m % 60).padStart(2, '0') : m) + ':' + (s % 60).toFixed(2).padStart(5, '0'); };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+
+let file = null;                    // what the app told about the open file
+let S = null;                       // video / sound edit
+let P = null;                       // picture edit
+let crop = null, ratio = 'off';     // crop in parts (0..1) of the shown picture
+let busy = false;
+
+/* ---------- opening ---------- */
+function show(f) {
+  if (busy) return toast('Wait for the save to finish first');
+  video.pause(); video.removeAttribute('src'); video.load();
+  file = f; S = P = null; crop = null; ratio = 'off';
+  $('#typing').hidden = true; $('#done').hidden = true; $('#failed').hidden = true; $('#wait').hidden = true;
+  $('#empty').hidden = true; $('#work').hidden = false;
+  $('#name').textContent = `${f.name}  ·  ${f.info.width ? f.info.width + '×' + f.info.height + '  ·  ' : ''}${f.kind === 'picture' ? '' : time(f.info.duration) + '  ·  '}${mb(f.size)}`;
+  document.title = f.name + ' – TizoEditor';
+  $$('[class*=only-]').forEach(e => e.hidden = !e.classList.contains('only-' + f.kind));
+  $('#save').hidden = false; $('#savebox').hidden = true;
+  const picture = f.kind === 'picture';
+  $('#timebar').hidden = picture; $('#canvas').hidden = !picture; $('#frame').hidden = picture;
+  picture ? openPicture(f) : openVideo(f);
+  go(f.kind === 'sound' ? 'speed' : 'crop');
+}
+let tab = 'crop';
+function go(name) {
+  // leaving the crop page of a picture keeps the crop
+  if (P && P.ready && crop && name !== 'crop') applyCrop();
+  commitText(); tab = name;
+  $$('#panel section').forEach(e => e.hidden = e.dataset.tab !== name);
+  $$('#rail button').forEach(b => b.classList.toggle('sel', b.dataset.go === name));
+  if (P) view.style.cursor = name === 'draw' ? (P.pen === 'text' ? 'text' : 'crosshair') : 'default';
+}
+$$('#rail button').forEach(b => b.onclick = () => go(b.dataset.go));
+function openSave() { if (!file || busy || (P && !P.ready)) return; commitText(); video.pause(); $('#menu').hidden = true; $('#savebox').hidden = false; if (S) update(); $('#dosave').focus(); }
+const pick = () => api('pick').then(f => f && show(f)).catch(fail);
+$('#open').onclick = $('#open2').onclick = pick;
+
+/* ---------- video and sound ---------- */
+const video = $('#video');
+function openVideo(f) {
+  const d = f.info.duration || 0;
+  S = { d, segs: [{ a: 0, b: d }], sel: 0, t: 0, rot: 0, fh: false, fv: false, speed: 1, mute: false, volume: 100,
+        want: store('mode') || 'instant', mode: '', mb: +(store('mb') || 10), history: [] };
+  $('#mute').checked = false; $('#volume').value = 100; $('#vollabel').textContent = '100%';
+  $('#height').value = 0; $('#quality').value = 'high';
+  $('#shot').hidden = f.kind !== 'video';
+  if (f.playable) video.src = media(f.media); else makePreview(f);
+  thumbs(); layout(); update();
+}
+async function makePreview(f) {
+  const w = $('#wait'); w.hidden = false; w.textContent = 'Making a preview of this format…';
+  try {
+    const { job } = await api('preview', { id: f.id });
+    for (;;) {
+      await new Promise(r => setTimeout(r, 350));
+      if (file !== f) return api('stop', { id: job });
+      const j = await api('job', { id: job });
+      if (!j.finished) { w.textContent = `Making a preview of this format… ${j.done}%`; continue; }
+      if (j.error) throw new Error(j.error);
+      video.src = media(j.result.id); w.hidden = true; return;
+    }
+  } catch (e) { if (file === f) w.textContent = 'No preview: ' + e.message; }
+}
+video.addEventListener('error', () => { if (file && S && file.playable && file.kind === 'video' && video.getAttribute('src')) { file.playable = false; makePreview(file); } });
+video.addEventListener('loadedmetadata', () => { if (!S) return; if (!S.d && isFinite(video.duration)) { S.d = video.duration; S.segs = [{ a: 0, b: S.d }]; thumbs(); } sound(); video.currentTime = S.t || .001; update(); });
+const playIcon = n => $('#play use').setAttribute('href', '#i-' + n);
+video.addEventListener('play', () => { playIcon('pause'); tick(); });
+video.addEventListener('pause', () => playIcon('play'));
+video.addEventListener('seeked', () => { if (S && video.paused && !scrubbing) { S.t = video.currentTime; head(); } });
+function sound() { if (!S) return; video.playbackRate = S.speed; video.muted = S.mute; video.volume = Math.min(1, S.volume / 100); }
+function tick() {
+  if (!S || video.paused) return;
+  let t = video.currentTime;
+  const inside = S.segs.find(s => t >= s.a - .05 && t < s.b - .01);
+  if (!inside) {
+    const next = S.segs.find(s => s.a > t);
+    if (next) video.currentTime = t = next.a; else { video.pause(); t = S.segs.at(-1).b; video.currentTime = t; }
+  }
+  S.t = t; head(); requestAnimationFrame(tick);
+}
+video.addEventListener('ended', () => video.pause());
+function play() {
+  if (!S) return;
+  if (!video.paused) return video.pause();
+  const last = S.segs.at(-1);
+  if (S.t >= last.b - .05) video.currentTime = S.t = S.segs[0].a;
+  video.play().catch(() => {});
+}
+function seek(t) { S.t = clamp(t, 0, S.d); if (video.readyState) video.currentTime = S.t; head(); }
+function thumbs() {
+  const box = $('#thumbs'); box.textContent = '';
+  if (file.kind !== 'video' || !S.d) return;
+  const n = clamp(Math.round(($('#line').clientWidth || 800) / Math.max(40, 62 * file.info.width / file.info.height)), 4, 24);
+  for (let i = 0; i < n; i++) { const im = new Image(); im.alt = ''; im.src = `/thumb/${file.id}/${Math.round((i + .5) / n * S.d * 1000)}?k=${key}`; im.onerror = () => im.style.visibility = 'hidden'; box.append(im); }
+}
+const pc = t => (S.d ? t / S.d * 100 : 0) + '%';
+function marks() {
+  const m = $('#marks'); m.textContent = '';
+  const add = (cls, a, b) => { const e = document.createElement('div'); e.className = cls; e.style.left = pc(a); e.style.width = pc(b - a); m.append(e); return e; };
+  let at = 0;
+  S.segs.forEach((s, i) => {
+    if (s.a > at) add('gap', at, s.a);
+    const e = add('seg' + (i === S.sel ? ' on' : ''), s.a, s.b);
+    for (const side of ['a', 'b']) { const g = document.createElement('div'); g.className = 'grip ' + side; g.dataset.i = i; g.dataset.side = side; e.append(g); }
+    at = s.b;
+  });
+  if (at < S.d) add('gap', at, S.d);
+}
+const kept = () => S.segs.reduce((n, s) => n + s.b - s.a, 0);
+function head() {
+  $('#head').style.left = pc(S.t);
+  $('#clock').innerHTML = `${time(S.t)} / ${time(S.d)} &nbsp; keeping <b>${time(kept() / S.speed)}</b>`;
+}
+const remember = () => { S.history.push(JSON.stringify(S.segs)); if (S.history.length > 60) S.history.shift(); };
+function undo() { if (S?.history.length) { S.segs = JSON.parse(S.history.pop()); S.sel = Math.min(S.sel, S.segs.length - 1); update(); } }
+function setEdge(side) {
+  const t = S.t;
+  let i = side === 'a' ? S.segs.findIndex(s => t < s.b - .05) : S.segs.findLastIndex(s => t > s.a + .05);
+  if (i < 0) return toast('Move the white line first');
+  remember(); S.segs[i][side] = t; S.sel = i; update();
+}
+function split() {
+  const i = S.segs.findIndex(s => S.t > s.a + .1 && S.t < s.b - .1);
+  if (i < 0) return toast('Put the white line inside a part to split it');
+  remember(); const s = S.segs[i]; S.segs.splice(i, 1, { a: s.a, b: S.t }, { a: S.t, b: s.b }); S.sel = i + 1; update();
+}
+function removePart() {
+  if (S.segs.length < 2) return toast('This is the only part. Split first, or drag its ends.');
+  remember(); S.segs.splice(S.sel, 1); S.sel = Math.min(S.sel, S.segs.length - 1); seek(S.segs[S.sel].a); update();
+}
+let scrubbing = false;
+$('#line').addEventListener('pointerdown', e => {
+  if (!S?.d) return;
+  const line = $('#line'), grip = e.target.closest('.grip');
+  const at = ev => { const r = line.getBoundingClientRect(); return clamp((ev.clientX - r.left) / r.width, 0, 1) * S.d; };
+  video.pause(); scrubbing = true; line.setPointerCapture(e.pointerId);
+  let move;
+  if (grip) {
+    const i = +grip.dataset.i, side = grip.dataset.side; remember(); S.sel = i;
+    move = ev => {
+      const s = S.segs[i];
+      if (side === 'a') s.a = clamp(at(ev), i ? S.segs[i - 1].b : 0, s.b - .1); else s.b = clamp(at(ev), s.a + .1, i < S.segs.length - 1 ? S.segs[i + 1].a : S.d);
+      seek(s[side]); marks();
+    };
+  } else {
+    const t = at(e), i = S.segs.findIndex(s => t >= s.a && t <= s.b); if (i >= 0) S.sel = i;
+    move = ev => seek(at(ev)); move(e); marks();
+  }
+  const up = () => { scrubbing = false; line.removeEventListener('pointermove', move); line.removeEventListener('pointerup', up); line.removeEventListener('pointercancel', up); update(); };
+  line.addEventListener('pointermove', move); line.addEventListener('pointerup', up); line.addEventListener('pointercancel', up);
+});
+$('#play').onclick = play; $('#setin').onclick = () => setEdge('a'); $('#setout').onclick = () => setEdge('b');
+$('#split').onclick = split; $('#remove').onclick = removePart; $('#undo').onclick = undo;
+$('#shot').onclick = () => finishNow(api('frame', { id: file.id, at: Math.min(S.t, Math.max(0, S.d - .05)) }));
+video.onclick = play;
+
+for (const v of [.25, .5, 1, 1.5, 2, 4]) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = v + '×'; b.dataset.v = v; b.onclick = () => { S.speed = v; sound(); update(); }; $('#speeds').append(b); }
+$('#mute').onchange = e => { S.mute = e.target.checked; sound(); update(); };
+$('#volume').oninput = e => { S.volume = +e.target.value; $('#vollabel').textContent = `${S.volume}%`; sound(); update(); };
+$$('#modes button').forEach(b => b.onclick = () => { S.want = b.dataset.m; if (S.want !== 'gif' && S.want !== 'audio') store('mode', S.want); update(); });
+$$('#sizes button').forEach(b => b.onclick = () => { S.mb = +b.dataset.mb; store('mb', S.mb); $('#mb').value = ''; update(); });
+$('#mb').oninput = e => { if (+e.target.value > 0) { S.mb = +e.target.value; store('mb', S.mb); update(); } };
+$('#height').onchange = $('#quality').onchange = () => update();
+
+/** Why the instant copy is not possible right now, or nothing. */
+function needsEncoding() {
+  const w = [];
+  if (crop) w.push('crop'); if (S.rot || S.fh || S.fv) w.push('turning'); if (S.speed !== 1) w.push('speed');
+  if (S.volume !== 100 && !S.mute) w.push('volume'); if (+$('#height').value && file.info.height) w.push('resolution');
+  return w.join(', ');
+}
+function update() {
+  if (!S) return;
+  const why = needsEncoding(), sounds = file.kind === 'sound';
+  S.mode = S.want;
+  if (S.mode === 'instant' && why) S.mode = 'exact';
+  if (sounds && (S.mode === 'exact' || S.mode === 'size' || S.mode === 'gif')) S.mode = 'audio';
+  if (!sounds && S.mode === 'audio' && !file.info.audio) S.mode = 'exact';
+  $$('#modes button').forEach(b => {
+    b.classList.toggle('on', b.dataset.m === S.mode);
+    if (sounds) b.hidden = !['instant', 'audio'].includes(b.dataset.m);
+    else b.hidden = b.dataset.m === 'audio' && !file.info.audio;
+  });
+  $('#modes [data-m=instant]').disabled = !!why;
+  $('#instantnote').textContent = why ? `Not possible with ${why}.` : 'Takes seconds. A cut may start a moment early.';
+  $('#sizes').hidden = S.mode !== 'size';
+  $$('#sizes button').forEach(b => b.classList.toggle('on', +b.dataset.mb === S.mb));
+  if (![10, 25, 50].includes(S.mb) && document.activeElement !== $('#mb')) $('#mb').value = S.mb;
+  $('#heightf').hidden = sounds || S.mode === 'audio';
+  $('#qualityf').hidden = S.mode !== 'exact';
+  $$('#speeds button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.speed));
+  $$('#ratios button').forEach(b => b.classList.toggle('on', b.dataset.r === ratio));
+  $('#fh').classList.toggle('on', S.fh); $('#fv').classList.toggle('on', S.fv);
+  $('#undo').disabled = !S.history.length; $('#remove').disabled = S.segs.length < 2;
+  marks(); head(); drawCrop();
+}
+
+/* ---------- layout and crop, shared ---------- */
+function shownSize() {
+  if (P) return [P.c.width, P.c.height];
+  const { width: w, height: h } = file.info;
+  return S.rot % 180 ? [h, w] : [w, h];
+}
+function place() {
+  const st = $('#stage'), [w, h] = shownSize(), m = 14;
+  if (!w) return null;
+  const k = Math.min((st.clientWidth - m * 2) / w, (st.clientHeight - m * 2) / h, P ? 1 : 99);
+  const dw = w * k, dh = h * k;
+  return { x: (st.clientWidth - dw) / 2, y: (st.clientHeight - dh) / 2, w: dw, h: dh, k };
+}
+const put = (e, r) => Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+function layout() {
+  if (!file) return;
+  if (file.kind === 'sound') { $('#frame').hidden = true; $('#cropbox').hidden = true; $('#wait').hidden = false; $('#wait').textContent = '♪  ' + file.name; return; }
+  const r = place(); if (!r) return;
+  if (P) put($('#canvas'), r);
+  else {
+    put($('#frame'), r);
+    const side = S.rot % 180;
+    const vw = side ? r.h : r.w, vh = side ? r.w : r.h;
+    put(video, { x: (r.w - vw) / 2, y: (r.h - vh) / 2, w: vw, h: vh });
+    video.style.objectFit = 'fill';
+    video.style.transform = `scale(${S.fh ? -1 : 1},${S.fv ? -1 : 1}) rotate(${S.rot}deg)`;
+  }
+  drawCrop();
+}
+new ResizeObserver(layout).observe($('#stage'));
+
+function drawCrop() {
+  const box = $('#cropbox'), r = file && file.kind !== 'sound' && crop ? place() : null;
+  box.hidden = !r;
+  $('#applycrop').hidden = !(P && crop);
+  if (!r) return;
+  put(box, r);
+  const c = $('#crop');
+  Object.assign(c.style, { left: crop.x * 100 + '%', top: crop.y * 100 + '%', width: crop.w * 100 + '%', height: crop.h * 100 + '%' });
+  const p = cropPixels(); c.querySelector('span').textContent = `${p[2]} × ${p[3]}`;
+}
+function cropPixels() {
+  const [w, h] = shownSize();
+  const x = Math.round(crop.x * w), y = Math.round(crop.y * h);
+  return [x, y, Math.max(2, Math.min(w - x, Math.round(crop.w * w))), Math.max(2, Math.min(h - y, Math.round(crop.h * h)))];
+}
+function chooseRatio(r) {
+  ratio = r;
+  if (r === 'off') crop = null;
+  else if (r === 'free') crop = crop || { x: .1, y: .1, w: .8, h: .8 };
+  else {
+    const [w, h] = shownSize(), want = +r / (w / h);
+    const cw = Math.min(1, want), ch = Math.min(1, 1 / want);
+    crop = { x: (1 - cw) / 2, y: (1 - ch) / 2, w: cw, h: ch };
+  }
+  if (P) { if (crop) P.pen = 'crop'; else if (P.pen === 'crop') P.pen = 'box'; pens(); }
+  $$('#ratios button').forEach(b => b.classList.toggle('on', b.dataset.r === ratio));
+  P ? drawCrop() : update();
+}
+$$('#ratios button').forEach(b => b.onclick = () => chooseRatio(b.dataset.r));
+for (const n of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
+  const i = document.createElement('i'); i.dataset.h = n; i.style.cursor = n + '-resize';
+  i.style.left = n.includes('w') ? '0' : n.includes('e') ? '100%' : '50%';
+  i.style.top = n.includes('n') ? '0' : n.includes('s') ? '100%' : '50%';
+  $('#crop').append(i);
+}
+$('#crop').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const c = $('#crop'), box = $('#cropbox').getBoundingClientRect(), h = e.target.dataset.h || '', from = { ...crop }, sx = e.clientX, sy = e.clientY;
+  const [w, ht] = shownSize();
+  const locked = ratio !== 'free' && ratio !== 'off' ? +ratio / (w / ht) : 0; // width per height, in parts
+  c.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const dx = (ev.clientX - sx) / box.width, dy = (ev.clientY - sy) / box.height, min = .03;
+    if (!h) { crop.x = clamp(from.x + dx, 0, 1 - from.w); crop.y = clamp(from.y + dy, 0, 1 - from.h); }
+    else if (!locked) {
+      let l = from.x, t = from.y, r = from.x + from.w, b = from.y + from.h;
+      if (h.includes('w')) l = clamp(l + dx, 0, r - min); if (h.includes('e')) r = clamp(r + dx, l + min, 1);
+      if (h.includes('n')) t = clamp(t + dy, 0, b - min); if (h.includes('s')) b = clamp(b + dy, t + min, 1);
+      crop = { x: l, y: t, w: r - l, h: b - t };
+    } else {
+      // the corner opposite the one being pulled stays put
+      const west = h.includes('w'), north = h.includes('n');
+      const ax = west ? from.x + from.w : from.x, ay = north ? from.y + from.h : from.y;
+      let nw = (h === 'n' || h === 's') ? (from.h + (north ? -dy : dy)) * locked : from.w + (west ? -dx : dx);
+      nw = clamp(nw, min, Math.min(west ? ax : 1 - ax, (north ? ay : 1 - ay) * locked));
+      const nh = nw / locked;
+      crop = { x: west ? ax - nw : ax, y: north ? ay - nh : ay, w: nw, h: nh };
+    }
+    drawCrop();
+  };
+  const up = () => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); if (S) update(); };
+  c.addEventListener('pointermove', move); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+});
+
+function turn(by) {
+  if (P) return pictureOp(c => { const n = canvas(c.height, c.width), g = n.getContext('2d'); g.translate(n.width / 2, n.height / 2); g.rotate(by * Math.PI / 180); g.drawImage(c, -c.width / 2, -c.height / 2); return n; });
+  // mirrored pictures turn the other way round underneath
+  S.rot = (S.rot + (S.fh !== S.fv ? -by : by) + 360) % 360; crop = null; ratio = 'off'; layout(); update();
+}
+function mirror(vertical) {
+  if (P) return pictureOp(c => { const n = canvas(c.width, c.height), g = n.getContext('2d'); g.translate(vertical ? 0 : c.width, vertical ? c.height : 0); g.scale(vertical ? 1 : -1, vertical ? -1 : 1); g.drawImage(c, 0, 0); return n; });
+  if (vertical) S.fv = !S.fv; else S.fh = !S.fh;
+  if (crop) crop = vertical ? { ...crop, y: 1 - crop.y - crop.h } : { ...crop, x: 1 - crop.x - crop.w };
+  layout(); update();
+}
+$('#rl').onclick = () => turn(-90); $('#rr').onclick = () => turn(90); $('#fh').onclick = () => mirror(false); $('#fv').onclick = () => mirror(true);
+
+/* ---------- pictures ---------- */
+const view = $('#canvas');
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const adjDefault = () => ({ brightness: 100, contrast: 100, saturate: 100 });
+function openPicture(f) {
+  const ext = f.name.split('.').pop().toLowerCase();
+  const p = P = { c: canvas(1, 1), back: [], forward: [], pen: 'box', colour: store('colour') || '#ff3b30', adj: adjDefault(),
+                  format: ({ jpg: 'jpg', jpeg: 'jpg', jfif: 'jpg', webp: 'webp' })[ext] || 'png', ready: false };
+  $$('[data-adj]').forEach(i => i.value = 100);
+  view.width = view.height = 1;
+  const w = $('#wait'); w.hidden = false; w.textContent = 'Opening…';
+  const im = new Image();
+  im.onload = () => {
+    if (P !== p) return;
+    p.c = canvas(im.naturalWidth, im.naturalHeight); p.c.getContext('2d').drawImage(im, 0, 0); p.ready = true; w.hidden = true; repaint();
+  };
+  im.onerror = () => { if (P === p) w.textContent = 'This picture could not be opened'; };
+  im.src = media(f.media);
+  pens(); formats();
+}
+const filter = () => `brightness(${P.adj.brightness}%) contrast(${P.adj.contrast}%) saturate(${P.adj.saturate}%)`;
+function repaint(extra) {
+  if (view.width !== P.c.width || view.height !== P.c.height) { view.width = P.c.width; view.height = P.c.height; $('#pw').value = P.c.width; $('#ph').value = P.c.height; layout(); }
+  const g = view.getContext('2d'); g.clearRect(0, 0, view.width, view.height); g.drawImage(P.c, 0, 0);
+  if (extra) extra(g);
+  view.style.filter = filter();
+  $('#pundo').disabled = !P.back.length; $('#redo').disabled = !P.forward.length;
+}
+function pictureOp(make) {
+  if (!P.ready) return;
+  const next = make(P.c);
+  P.back.push(P.c); if (P.back.length > 15) P.back.shift(); P.forward = []; P.c = next;
+  crop = null; ratio = 'off'; $$('#ratios button').forEach(b => b.classList.toggle('on', b.dataset.r === 'off'));
+  if (P.pen === 'crop') { P.pen = 'box'; pens(); }
+  repaint(); layout();
+}
+function stepBack(from, to) { if (!P || !P[from].length) return; P[to].push(P.c); P.c = P[from].pop(); crop = null; ratio = 'off'; repaint(); layout(); }
+$('#pundo').onclick = () => stepBack('back', 'forward'); $('#redo').onclick = () => stepBack('forward', 'back');
+$('#applycrop').onclick = applyCrop;
+function applyCrop() { if (!P || !crop) return; const [x, y, w, h] = cropPixels(); pictureOp(c => { const n = canvas(w, h); n.getContext('2d').drawImage(c, x, y, w, h, 0, 0, w, h); return n; }); }
+function resize(w, h) {
+  w = Math.round(w); h = Math.round(h); if (!(w >= 1 && h >= 1 && w <= 20000 && h <= 20000)) return toast('That size is not possible', true);
+  pictureOp(c => {
+    // shrinking in halves keeps it sharp without jagged edges
+    let s = c;
+    while (s.width > w * 2 && s.height > h * 2) { const n = canvas(Math.round(s.width / 2), Math.round(s.height / 2)), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, n.width, n.height); s = n; }
+    const n = canvas(w, h), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, w, h); return n;
+  });
+}
+$('#pw').oninput = () => { if (P) $('#ph').value = Math.max(1, Math.round($('#pw').value * P.c.height / P.c.width)); };
+$('#ph').oninput = () => { if (P) $('#pw').value = Math.max(1, Math.round($('#ph').value * P.c.width / P.c.height)); };
+$('#resize').onclick = () => resize(+$('#pw').value, +$('#ph').value);
+$('#half').onclick = () => P && resize(Math.max(1, P.c.width / 2), Math.max(1, P.c.height / 2));
+$$('[data-adj]').forEach(i => i.oninput = () => { P.adj[i.dataset.adj] = +i.value; view.style.filter = filter(); });
+function pens() {
+  $$('#pens button').forEach(b => b.classList.toggle('on', b.dataset.pen === P.pen));
+  view.style.cursor = tab !== 'draw' ? 'default' : P.pen === 'text' ? 'text' : 'crosshair';
+}
+$$('#pens button').forEach(b => b.onclick = () => {
+  commitText();
+  P.pen = b.dataset.pen; pens();
+});
+for (const c of ['#ff3b30', '#ffcc00', '#34c759', '#0a84ff', '#ffffff', '#000000']) {
+  const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.title = c; b.dataset.c = c;
+  b.onclick = () => { P.colour = c; store('colour', c); swatches(); }; $('#colours').append(b);
+}
+const swatches = () => $$('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === P?.colour));
+const thickness = () => Math.max(1, +$('#thick').value * Math.max(P.c.width, P.c.height) / 800);
+function shape(g, pen, pts) {
+  const a = pts[0], b = pts.at(-1), t = thickness();
+  g.save(); g.strokeStyle = g.fillStyle = P.colour; g.lineWidth = t; g.lineCap = g.lineJoin = 'round';
+  if (pen === 'box') g.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  if (pen === 'pen') { g.beginPath(); g.moveTo(a.x, a.y); pts.forEach(p => g.lineTo(p.x, p.y)); g.stroke(); }
+  if (pen === 'arrow') {
+    const an = Math.atan2(b.y - a.y, b.x - a.x), len = Math.hypot(b.x - a.x, b.y - a.y), hl = Math.min(t * 4.5, len);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x - Math.cos(an) * hl * .7, b.y - Math.sin(an) * hl * .7); g.stroke();
+    g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - Math.cos(an - .46) * hl, b.y - Math.sin(an - .46) * hl); g.lineTo(b.x - Math.cos(an + .46) * hl, b.y - Math.sin(an + .46) * hl); g.fill();
+  }
+  if (pen === 'blur') {
+    const x = Math.floor(Math.min(a.x, b.x)), y = Math.floor(Math.min(a.y, b.y)), w = Math.ceil(Math.abs(b.x - a.x)), h = Math.ceil(Math.abs(b.y - a.y));
+    if (w > 1 && h > 1) {
+      // coarse blocks: what was written there cannot be worked out again
+      const block = Math.max(10, Math.max(w, h) / 12), s = canvas(Math.max(1, Math.round(w / block)), Math.max(1, Math.round(h / block))), sg = s.getContext('2d');
+      sg.imageSmoothingQuality = 'high'; sg.drawImage(P.c, x, y, w, h, 0, 0, s.width, s.height);
+      g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, s.width, s.height, x, y, w, h);
+    }
+  }
+  g.restore();
+}
+const point = e => { const r = view.getBoundingClientRect(); return { x: clamp((e.clientX - r.left) / r.width, 0, 1) * view.width, y: clamp((e.clientY - r.top) / r.height, 0, 1) * view.height }; };
+let textAt = null;
+function commitText(cancel) {
+  const i = $('#typing'); if (i.hidden) return;
+  const words = i.value, at = textAt; i.hidden = true; i.value = ''; textAt = null;
+  if (cancel || !words.trim() || !P) return;
+  pictureOp(c => {
+    const n = canvas(c.width, c.height), g = n.getContext('2d'); g.drawImage(c, 0, 0);
+    const size = Math.max(10, thickness() * 6);
+    g.font = `700 ${size}px "Segoe UI", sans-serif`; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = size / 6; g.strokeStyle = P.colour === '#000000' ? '#fff' : '#000'; g.strokeText(words, at.x, at.y);
+    g.fillStyle = P.colour; g.fillText(words, at.x, at.y); return n;
+  });
+}
+$('#typing').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') commitText(); if (e.key === 'Escape') commitText(true); });
+view.addEventListener('pointerdown', e => {
+  if (!P?.ready || tab !== 'draw' || P.pen === 'crop') return;
+  if (P.pen === 'text') {
+    e.preventDefault(); commitText(); textAt = point(e);
+    const i = $('#typing'); i.hidden = false; i.style.left = Math.min(e.clientX, innerWidth - 250) + 'px'; i.style.top = e.clientY - 17 + 'px'; i.focus(); return;
+  }
+  const pts = [point(e)], pen = P.pen;
+  view.setPointerCapture(e.pointerId);
+  const move = ev => { pts.push(point(ev)); repaint(g => shape(g, pen, pts)); };
+  const up = () => {
+    view.removeEventListener('pointermove', move); view.removeEventListener('pointerup', up); view.removeEventListener('pointercancel', up);
+    if (!P) return;
+    const a = pts[0], b = pts.at(-1);
+    if (pts.length > 1 && (pen === 'pen' || Math.hypot(b.x - a.x, b.y - a.y) > 3)) pictureOp(c => { const n = canvas(c.width, c.height), g = n.getContext('2d'); g.drawImage(c, 0, 0); shape(g, pen, pts); return n; });
+    else repaint();
+  };
+  view.addEventListener('pointermove', move); view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+});
+function formats() {
+  swatches();
+  $$('#formats button').forEach(b => b.classList.toggle('on', b.dataset.f === P.format));
+  $('#pqf').hidden = P.format === 'png';
+}
+$$('#formats button').forEach(b => b.onclick = () => { P.format = b.dataset.f; formats(); });
+$('#pq').oninput = e => $('#pqlabel').textContent = `Quality ${e.target.value}%`;
+function result(format) {
+  const n = canvas(P.c.width, P.c.height), g = n.getContext('2d');
+  if (format === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, n.width, n.height); }
+  g.filter = filter();
+  const [x, y, w, h] = crop ? cropPixels() : [0, 0, n.width, n.height];
+  g.drawImage(P.c, 0, 0);
+  if (!crop) return n;
+  // a crop that was not applied still counts
+  const m = canvas(w, h); m.getContext('2d').drawImage(n, x, y, w, h, 0, 0, w, h); return m;
+}
+const blobOf = (c, type, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('The picture is too big to save')), type, q));
+const dataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+async function savePicture(ask) {
+  commitText();
+  const f = P.format, type = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[f];
+  const data = await dataUrl(await blobOf(result(f), type, +$('#pq').value / 100));
+  return api('save', { id: file.id, format: f, data, ask });
+}
+async function copyPicture() {
+  if (!P?.ready) return;
+  commitText();
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobOf(result('png'), 'image/png') })]); toast('Picture copied. Paste it anywhere.'); }
+  catch (e) { toast('Could not copy: ' + e.message, true); }
+}
+$('#copypic').onclick = () => { copyPicture(); $('#savebox').hidden = true; };
+
+/* ---------- saving ---------- */
+let saved = null, running = 0;
+function done(r) {
+  saved = r;
+  $('#dtext').textContent = `${r.name}\n${mb(r.made.bytes)}${r.made.note ? ' · ' + r.made.note : ''}\n${r.path}`;
+  $('#done').hidden = false;
+}
+async function finishNow(promise) { try { const r = await promise; if (r) done(r); } catch (e) { fail(e); } }
+async function save(ask) {
+  if (!file || busy || !$('#done').hidden) return;
+  $('#savebox').hidden = true;
+  if (P) { if (!P.ready) return; busy = true; $('#save').disabled = true; await finishNow(savePicture(ask)); busy = false; $('#save').disabled = false; return; }
+  video.pause(); busy = true;
+  const job = { segments: S.segs.map(s => [s.a, s.b]), mode: S.mode, rotate: S.rot, flipH: S.fh, flipV: S.fv, crop: crop ? cropPixels() : null,
+                height: +$('#height').value, speed: S.speed, mute: S.mute, volume: S.volume / 100, targetMB: S.mb, quality: $('#quality').value };
+  try {
+    const started = await api('export', { id: file.id, job, ask });
+    if (!started) return;
+    running = started.job; $('#progress').hidden = false; $('#progress i').style.width = '0'; $('#pct').textContent = 'Starting…';
+    for (;;) {
+      await new Promise(r => setTimeout(r, 150));
+      const j = await api('job', { id: running });
+      if (!j.finished) { $('#progress i').style.width = j.done + '%'; $('#pct').textContent = j.done + '%'; continue; }
+      if (j.error) { if (j.error !== 'stopped') throw new Error(j.error); toast('Stopped'); } else done(j.result);
+      break;
+    }
+  } catch (e) { fail(e); }
+  finally { busy = false; $('#progress').hidden = true; }
+}
+$('#save').onclick = openSave; $('#dosave').onclick = () => save(false); $('#saveas').onclick = () => save(true); $('#cancel').onclick = () => $('#savebox').hidden = true;
+$('#stop').onclick = () => api('stop', { id: running }).catch(() => {});
+$('#close').onclick = () => $('#done').hidden = true;
+$('#fclose').onclick = () => $('#failed').hidden = true;
+$('#reveal').onclick = () => api('reveal', { id: saved.id }).catch(fail);
+$('#copyfile').onclick = () => api('copy', { id: saved.id }).then(() => toast('Copied. Paste it in Discord, a folder or a mail.')).catch(fail);
+$('#again').onclick = () => api('open', { path: saved.path }).then(show).catch(fail);
+
+/* ---------- keys ---------- */
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && k === 'o') { e.preventDefault(); return pick(); }
+  if (k === 'escape') { const open = ['#done', '#failed', '#menu', '#savebox'].filter(i => !$(i).hidden); open.forEach(i => $(i).hidden = true); if (!open.length && P && crop) chooseRatio('off'); return; }
+  if (!$('#savebox').hidden) { if (ctrl && k === 's') { e.preventDefault(); save(e.shiftKey); } else if (k === 'enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); save(false); } return; }
+  if (!$('#done').hidden || !$('#failed').hidden) { if (k === 'enter') { e.preventDefault(); $('#done').hidden = $('#failed').hidden = true; } return; }
+  if (!file || busy) return;
+  if (ctrl && k === 's') { e.preventDefault(); return e.shiftKey ? save(true) : openSave(); }
+  if (/INPUT|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (P) {
+    if (ctrl && k === 'z') { e.preventDefault(); stepBack(e.shiftKey ? 'forward' : 'back', e.shiftKey ? 'back' : 'forward'); }
+    else if (ctrl && k === 'y') { e.preventDefault(); stepBack('forward', 'back'); }
+    else if (ctrl && k === 'c') { e.preventDefault(); copyPicture(); }
+    else if (k === 'enter' && crop) { e.preventDefault(); applyCrop(); }
+    return;
+  }
+  if (ctrl) { if (k === 'z') { e.preventDefault(); undo(); } return; }
+  const step = e.shiftKey ? 1 : 1 / (file.info.fps || 30);
+  const act = { ' ': play, k: play, i: () => setEdge('a'), o: () => setEdge('b'), s: split, delete: removePart, backspace: removePart,
+    f: () => file.kind === 'video' && $('#shot').click(), arrowleft: () => { video.pause(); seek(S.t - step); }, arrowright: () => { video.pause(); seek(S.t + step); },
+    j: () => seek(S.t - 5), l: () => seek(S.t + 5), home: () => seek(0), end: () => seek(S.d) }[k];
+  if (act) { e.preventDefault(); if (document.activeElement?.blur) document.activeElement.blur(); act(); }
+});
+addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
+
+/* ---------- settings, updates, files handed over by the window ---------- */
+let about = {};
+function menuState() { $('#where').textContent = about.menu && about.main ? 'In the right-click menu of videos, pictures and sound.' : 'On Windows 11 it is under “Show more options” and in “Open with”. With Developer Mode on in Windows, it goes straight into the right-click menu.'; $('#inmenu').checked = about.menu; $('#addmenu').hidden = about.menu; $('#about').textContent = `TizoEditor ${about.version} · free and open source (GPL-3.0)\ngithub.com/BKHornYT/TizoEditor\nUses FFmpeg (ffmpeg.org).`; }
+const setMenu = on => api('menu', { on }).then(r => { about.menu = r.menu; about.main = r.main; menuState(); toast(r.menu ? 'Added to the right-click menu' : 'Removed from the right-click menu'); }).catch(e => { menuState(); fail(e); });
+$('#inmenu').onchange = e => setMenu(e.target.checked); $('#addmenu').onclick = () => setMenu(true);
+$('#gear').onclick = e => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
+addEventListener('pointerdown', e => { if (!e.target.closest('#menu, #gear')) $('#menu').hidden = true; });
+api('about').then(a => { about = a; menuState(); }).catch(() => {});
+api('check').then(r => { if (!r.update) return; const b = $('#update'); b.hidden = false; b.textContent = r.installed ? `Update to ${r.update}` : `Version ${r.update} is out`;
+  b.onclick = () => { b.disabled = true; b.textContent = 'Fetching…'; api('update').catch(e => { b.disabled = false; b.textContent = 'Try the update again'; fail(e); }); }; }).catch(() => {});
+async function events() {
+  try { const e = await api('events'); if (e.opened) show(e.opened); if (e.notice) toast(e.notice, true); } catch {}
+  setTimeout(events, file ? 600 : 150);
+}
+events();
+</script>
+</body>
+</html>

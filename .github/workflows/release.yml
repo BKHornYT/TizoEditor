@@ -1,0 +1,47 @@
+name: Release
+
+# git tag v0.1.0 && git push --tags. The tag must match the version in Cargo.toml: the app compares against it.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches Cargo.toml
+        shell: bash
+        run: |
+          V=$(grep -m1 '^version = ' Cargo.toml | sed 's/version = "\(.*\)"/\1/' | tr -d '\r')
+          [ "${GITHUB_REF_NAME#v}" = "$V" ] || { echo "::error::tag $GITHUB_REF_NAME, Cargo.toml $V"; exit 1; }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - name: Fetch FFmpeg
+        shell: bash
+        run: |
+          curl -sSL -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          echo "$(curl -sSL https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256)  ffmpeg.zip" | sha256sum -c
+          unzip -q -j ffmpeg.zip '*/bin/ffmpeg.exe' -d ffmpeg
+      - name: Build
+        shell: bash
+        run: FFMPEG="$PWD/ffmpeg/ffmpeg.exe" CARGO_TARGET_DIR="$PWD/target" OUT="$PWD/release" bash build.sh
+      - name: Test
+        shell: pwsh
+        run: |
+          $env:TIZOEDITOR_FFMPEG = "$PWD\ffmpeg\ffmpeg.exe"
+          $p = Start-Process target\release\tizo-editor.exe -ArgumentList '--self-test', "$PWD\selftest" -Wait -PassThru
+          Get-Content selftest\report.txt
+          exit $p.ExitCode
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/TizoEditor-* release/latest.yml --title "TizoEditor ${GITHUB_REF_NAME#v}" --generate-notes
